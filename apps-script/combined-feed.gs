@@ -4,11 +4,13 @@
 //   /exec?feed=youtube
 //   /exec?feed=newsletters
 //   /exec?feed=leesstof
+//   /exec?feed=lees&id=FILE_ID   (one HTML file, only from a Leesstof theme folder)
 //
 // Manual testing:
 //   Run testYouTubeFeed_()
 //   Run testNewsletterFeed_()
 //   Run testLeesstofFeed_()
+//   Run toetsPreke()
 
 const CHANNEL_ID = 'UCqYlRWltvAJaUrrbKyiIYsw';
 const NEWSLETTER_FOLDER_ID = '15JL3P9Zzy0uiS6Skk__1yFooEcGAi5gl';
@@ -17,6 +19,10 @@ const CACHE_SECONDS = 30 * 60;
 const MAX_YOUTUBE_RESULTS = 24;
 const MAX_NEWSLETTER_RESULTS = 50;
 const MAX_LEESSTOF_ITEMS_PER_CATEGORY = 80;
+const LEESSTOF_CACHE_SECONDS = 5 * 60;
+// The Leesstof theme folder with this name holds the sermons.
+const PREKE_SLUG = 'preke';
+const MAX_PREKE_ITEMS = 200;
 
 function doGet(e) {
   const feed = String((e && e.parameter && e.parameter.feed) || 'youtube').toLowerCase();
@@ -26,6 +32,8 @@ function doGet(e) {
     data = getNewsletterFeed_(false);
   } else if (feed === 'leesstof') {
     data = getLeesstofFeed_(false);
+  } else if (feed === 'lees') {
+    data = getHtmlPage_(String((e && e.parameter && e.parameter.id) || ''));
   } else {
     data = getYouTubeFeed_(false);
   }
@@ -45,6 +53,23 @@ function testNewsletterFeed_() {
 
 function testLeesstofFeed_() {
   console.log(JSON.stringify(getLeesstofFeed_(true), null, 2));
+}
+
+// No underscore at the end, so that it shows in the Apps Script Run menu.
+function toetsPreke() {
+  const theme = getLeesstofFeed_(true).categories.filter(function(category) {
+    return category.slug === PREKE_SLUG;
+  })[0];
+
+  if (!theme) {
+    console.log('FOUT: daar is nie \'n vouer met die naam Preke in die Leesstof-vouer nie.');
+    return;
+  }
+
+  console.log('REG: die vouer Preke het ' + theme.count + ' preke.');
+  theme.items.forEach(function(item) {
+    console.log(item.date + '  ' + item.title + '  (' + item.fileType + ')');
+  });
 }
 
 function getYouTubeFeed_(skipCache) {
@@ -119,7 +144,8 @@ function getLeesstofFeed_(skipCache) {
     const folder = folders.next();
     categoryCount++;
 
-    const items = getReadableItemsInFolder_(folder);
+    const isPreke = slugify_(folder.getName()) === PREKE_SLUG;
+    const items = getReadableItemsInFolder_(folder, isPreke);
     scanned += items.scanned;
     itemCount += items.items.length;
 
@@ -129,7 +155,7 @@ function getLeesstofFeed_(skipCache) {
       slug: slugify_(folder.getName()),
       url: folder.getUrl(),
       count: items.items.length,
-      items: items.items.slice(0, MAX_LEESSTOF_ITEMS_PER_CATEGORY)
+      items: items.items.slice(0, isPreke ? MAX_PREKE_ITEMS : MAX_LEESSTOF_ITEMS_PER_CATEGORY)
     });
   }
 
@@ -147,11 +173,69 @@ function getLeesstofFeed_(skipCache) {
     categories: categories
   };
 
-  putCached_('leesstof-feed', output);
+  putCached_('leesstof-feed', output, LEESSTOF_CACHE_SECONDS);
   return output;
 }
 
-function getReadableItemsInFolder_(folder) {
+// Returns one HTML file. The folder check matters: without it anybody could
+// use this address to read other files in the owner's Google Drive.
+function getHtmlPage_(id) {
+  const notFound = { feed: 'lees', error: 'Nie gevind nie.' };
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) return notFound;
+
+  try {
+    const file = DriveApp.getFileById(id);
+    if (file.isTrashed() || !isInLeesstofTheme_(file)) return notFound;
+    if (!isHtmlFile_(file.getMimeType(), file.getName())) return notFound;
+
+    return {
+      feed: 'lees',
+      id: id,
+      title: toDatedItem_(file).title,
+      fileName: file.getName(),
+      html: file.getBlob().getDataAsString('UTF-8')
+    };
+  } catch (error) {
+    return notFound;
+  }
+}
+
+function isInLeesstofTheme_(file) {
+  const themes = file.getParents();
+  while (themes.hasNext()) {
+    const roots = themes.next().getParents();
+    while (roots.hasNext()) {
+      if (roots.next().getId() === LEESSTOF_FOLDER_ID) return true;
+    }
+  }
+  return false;
+}
+
+function isHtmlFile_(mimeType, name) {
+  return mimeType === 'text/html' || /\.html?$/i.test(String(name || ''));
+}
+
+// For sermons: a date in the file name (2026-12-31) is the sermon's date and is
+// left out of the title. Without one, the upload date is used.
+function toDatedItem_(file) {
+  const item = toDriveItem_(file);
+  const created = file.getDateCreated();
+  const found = item.fileName.match(/(20\d\d)[-_. ]?(0[1-9]|1[0-2])[-_. ]?(0[1-9]|[12]\d|3[01])(?!\d)/);
+
+  if (found) item.title = cleanTitle_(item.fileName.replace(found[0], ' ')) || 'Preek';
+  item.date = found
+    ? found[1] + '-' + found[2] + '-' + found[3]
+    : Utilities.formatDate(created, 'Africa/Johannesburg', 'yyyy-MM-dd');
+  item.createdAt = created.toISOString();
+  return item;
+}
+
+// Newest sermon first. Two on one day: the last one uploaded first.
+function sortByDateDesc_(a, b) {
+  return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+}
+
+function getReadableItemsInFolder_(folder, isPreke) {
   const files = folder.getFiles();
   const items = [];
   let scanned = 0;
@@ -163,11 +247,11 @@ function getReadableItemsInFolder_(folder) {
     const mimeType = file.getMimeType();
     const name = file.getName();
 
-    if (!isReadableDocument_(mimeType, name)) continue;
-    items.push(toDriveItem_(file));
+    if (!isReadableDocument_(mimeType, name) && !isHtmlFile_(mimeType, name)) continue;
+    items.push(isPreke ? toDatedItem_(file) : toDriveItem_(file));
   }
 
-  items.sort(sortByTitleAsc_);
+  items.sort(isPreke ? sortByDateDesc_ : sortByTitleAsc_);
   return { scanned: scanned, items: items };
 }
 
@@ -200,12 +284,14 @@ function toDriveItem_(file) {
     updatedAt: updated.toISOString(),
     url: file.getUrl(),
     viewerUrl: isPdf ? 'https://drive.google.com/file/d/' + id + '/preview' : file.getUrl(),
-    canPreview: isPdf || isGoogleDoc
+    canPreview: isPdf || isGoogleDoc,
+    isHtml: isHtmlFile_(mimeType, name)
   };
 }
 
 function getFileTypeLabel_(mimeType, name) {
   const lowerName = String(name || '').toLowerCase();
+  if (isHtmlFile_(mimeType, name)) return 'Webblad';
   if (mimeType === MimeType.PDF || lowerName.endsWith('.pdf')) return 'PDF';
   if (mimeType === MimeType.GOOGLE_DOCS) return 'Google Doc';
   if (mimeType === MimeType.MICROSOFT_WORD || lowerName.endsWith('.doc') || lowerName.endsWith('.docx')) return 'Word';
@@ -270,6 +356,7 @@ function cleanTitle_(name) {
   return String(name || '')
     .replace(/\.pdf$/i, '')
     .replace(/\.docx?$/i, '')
+    .replace(/\.html?$/i, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -292,6 +379,11 @@ function getCached_(key, skipCache) {
   return cached ? JSON.parse(cached) : null;
 }
 
-function putCached_(key, value) {
-  CacheService.getScriptCache().put(key, JSON.stringify(value), CACHE_SECONDS);
+function putCached_(key, value, seconds) {
+  try {
+    CacheService.getScriptCache().put(key, JSON.stringify(value), seconds || CACHE_SECONDS);
+  } catch (error) {
+    // Apps Script refuses values over 100 KB. The feed then simply runs without a cache.
+    console.warn('Not cached: ' + key);
+  }
 }

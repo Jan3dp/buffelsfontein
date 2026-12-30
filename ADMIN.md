@@ -76,15 +76,15 @@ Current refresh interval:
 
 `FEED_REFRESH_MS = 60 * 60 * 1000`
 
-That is one hour.
+That is one hour. Leesstof, which holds the sermons, uses `LEESSTOF_REFRESH_MS`, five minutes.
 
 A visitor may therefore see a cached feed for up to an hour before the frontend asks Apps Script again. This is intentional.
 
 The HTML files reference CSS and JavaScript with cache-busting query strings, for example:
 
-- `styles.css?v=5`
-- `extras.css?v=5`
-- `script.js?v=5`
+- `styles.css?v=6`
+- `extras.css?v=6`
+- `script.js?v=6`
 
 Increase the version number after frontend CSS/JS changes if browsers keep showing stale files.
 
@@ -133,6 +133,16 @@ Supported file types:
 - Google Docs
 - Word documents
 
+### Sermons (preke)
+
+Sermons go into the theme folder `Preke` inside `Leesstof`. They show on `leesstof.html` under that theme and on `preke.html`, newest first.
+
+- Name a file `2026-12-31 Title.html`. The date in the name is the sermon's date, the rest is the title. Without a date, the upload date is used.
+- To replace a sermon, use Manage versions in Drive, so its link stays the same. To remove one, delete the file.
+- HTML files open on `lees.html`, in a sandbox, so a script inside a sermon cannot reach the site. PDF and Word files still open in Drive.
+- To test, run `toetsPreke` in Apps Script.
+- A new sermon shows within about ten minutes.
+
 Empty theme folders are hidden by the frontend. For public preview/open links to work, the root folder, theme folders and files should be shared as anyone with the link can view.
 
 If leesstof does not show:
@@ -178,7 +188,7 @@ Current icon files:
 - `favicon.svg`
 - `assets/icon-facebook.svg`
 - `assets/icon-google.svg`
-- `assets/icon-maps.svg`
+- `assets/icon-maps.png`
 
 The favicon is referenced with `/buffelsfontein/favicon.svg?v=2` to help beat browser favicon cache.
 

@@ -25,6 +25,7 @@ This site is intentionally small and static:
 - `preke.html` - sermons/video page
 - `nuusbriewe.html` - newsletter archive/reader page
 - `leesstof.html` - themed reading-material library page
+- `lees.html` + `lees.js` - reading page for HTML files (sermons) from a Leesstof theme folder
 - `styles.css` - base layout and design
 - `extras.css` - compact homepage and small override styles
 - `script.js` - reads `site-data.json`, loads feeds, renders content, handles mobile menu
@@ -33,7 +34,7 @@ This site is intentionally small and static:
 - `favicon.svg` - site favicon
 - `assets/icon-facebook.svg` - simple Facebook icon
 - `assets/icon-google.svg` - simple Google profile icon
-- `assets/icon-maps.svg` - simple Google Maps icon
+- `assets/icon-maps.png` - simple Google Maps icon
 - `.nojekyll` - tells GitHub Pages not to process the site with Jekyll
 - `ADMIN.md` - admin notes for future maintenance
 - `robots.md` - instructions for future AI/code agents
@@ -86,7 +87,7 @@ The site loads the page first, then JavaScript loads data.
 1. Fetches `site-data.json`.
 2. Renders static details such as service times, contact details and links.
 3. Loads cached YouTube/newsletter/leesstof JSON from browser `localStorage` immediately, if available.
-4. Refreshes each feed from Apps Script only if that cached copy is older than one hour.
+4. Refreshes each feed from Apps Script only if that cached copy is older than one hour (five minutes for leesstof).
 5. Saves successful feed responses back to `localStorage`.
 
 The one-hour browser cache is controlled in `script.js`:
@@ -104,9 +105,9 @@ const CACHE_SECONDS = 30 * 60;
 The HTML files reference CSS and JavaScript with cache-busting query strings, for example:
 
 ```html
-<link rel="stylesheet" href="styles.css?v=5" />
-<link rel="stylesheet" href="extras.css?v=5" />
-<script src="script.js?v=5"></script>
+<link rel="stylesheet" href="styles.css?v=6" />
+<link rel="stylesheet" href="extras.css?v=6" />
+<script src="script.js?v=6"></script>
 ```
 
 Increase the version number after frontend CSS/JS changes if browsers keep showing stale files.

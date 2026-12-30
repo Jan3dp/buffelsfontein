@@ -51,7 +51,7 @@ Routes:
 - `?feed=newsletters`
 - `?feed=leesstof`
 
-The frontend caches successful feed responses in browser `localStorage` for one hour.
+The frontend caches successful feed responses in browser `localStorage` for one hour (leesstof: five minutes).
 
 Do not remove this cache unless there is a clear reason. It makes repeat visits much faster and reduces Apps Script requests.
 
@@ -84,7 +84,7 @@ Name: Gereformeerde Kerk Gobabis
 Short name: GK Gobabis
 Identity: Gereformeerd
 Language: Afrikaans
-Minister: Ds. Chris Botha
+Minister: Dr. Chris Botha
 Phone: [NOMMER VERWYDER]
 Email: gerfgbs@iway.na
 
@@ -125,6 +125,7 @@ Leesstof Drive folder:
 - `preke.html` - video reader and sermon archive
 - `nuusbriewe.html` - newsletter reader and archive
 - `leesstof.html` - reading material grouped by themes from Google Drive subfolders
+- `lees.html` - reading page for one HTML file from a Leesstof theme folder. Keep its iframe sandbox without `allow-same-origin`, and keep the folder check in `getHtmlPage_`
 
 ## Things deliberately removed
 
@@ -147,7 +148,7 @@ The current direction is cleaner: static pages + Apps Script JSON feeds.
 - Change homepage compact styling in `extras.css`.
 - Change page structure in the HTML files only when needed.
 - Keep repeated head/nav/footer markup manually aligned across `index.html`, `preke.html`, `nuusbriewe.html` and `leesstof.html` unless a build step is deliberately introduced later.
-- Keep CSS and JavaScript cache-busting query strings aligned across the HTML files, for example `styles.css?v=5`, `extras.css?v=5` and `script.js?v=5`.
+- Keep CSS and JavaScript cache-busting query strings aligned across the HTML files, for example `styles.css?v=6`, `extras.css?v=6` and `script.js?v=6`.
 
 ## Testing checklist
 

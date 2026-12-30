@@ -1,4 +1,7 @@
 const FEED_REFRESH_MS = 60 * 60 * 1000;
+const LEESSTOF_REFRESH_MS = 5 * 60 * 1000;
+const PREKE_SLUG = "preke";
+const PREKE_VISIBLE = 6;
 
 const requiredDefaults = {
   links: {
@@ -218,6 +221,63 @@ function getDriveViewerUrl(item) {
   return item?.viewerUrl || item?.url || "";
 }
 
+// HTML files open on this site's own reading page. Google Drive would show their code.
+function getReadLink(item, from) {
+  return item.isHtml ? `lees.html?id=${encodeURIComponent(item.id)}&van=${from}` : getDriveViewerUrl(item);
+}
+
+function getDownloadLink(item, from) {
+  if (item.isHtml) return `${getReadLink(item, from)}&laai-af=1`;
+  if (item.fileType === "Google Doc") return "";
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(item.id)}`;
+}
+
+function linkTarget(item) {
+  return item.isHtml ? "" : ` target="_blank" rel="noopener"`;
+}
+
+function formatDay(value) {
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return String(value || "");
+  return date.toLocaleDateString("af-ZA", { day: "numeric", month: "long", year: "numeric" });
+}
+
+// The sermons page shows the Leesstof theme "Preke", newest first as the feed sends it.
+function renderPrekeList(feedData = {}) {
+  const section = document.getElementById("preke-lees");
+  const list = document.getElementById("preke-list");
+  const more = document.getElementById("preke-more");
+  if (!section || !list || !more) return;
+
+  const theme = (feedData.categories || []).find((category) => category?.slug === PREKE_SLUG);
+  const items = (theme?.items || []).filter((item) => item?.id && item?.title);
+  section.hidden = !items.length;
+
+  function show(visible) {
+    list.innerHTML = visible.map((item) => {
+      const title = escapeHtml(item.title);
+      const downloadLink = getDownloadLink(item, "preke");
+      return `
+        <article class="leesstof-card preek-card">
+          <div>
+            <span class="file-type">${escapeHtml(formatDay(item.date))}</span>
+            <h3>${title}</h3>
+          </div>
+          <div class="hero-actions compact-actions">
+            <a class="button primary" href="${escapeHtml(getReadLink(item, "preke"))}"${linkTarget(item)} aria-label="Lees ${title}">Lees</a>
+            ${downloadLink ? `<a class="button secondary" href="${escapeHtml(downloadLink)}"${linkTarget(item)} aria-label="Laai ${title} af">Laai af</a>` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
+    more.hidden = visible.length === items.length;
+    more.textContent = `Wys al ${items.length} preke`;
+  }
+
+  more.onclick = () => show(items);
+  show(items.slice(0, PREKE_VISIBLE));
+}
+
 function getLeesstofItems(categories = []) {
   return categories.flatMap((category) =>
     (category.items || []).map((item) => ({ ...item, theme: category.title, themeSlug: category.slug }))
@@ -225,6 +285,7 @@ function getLeesstofItems(categories = []) {
 }
 
 function renderLeesstofFeed(feedData = {}) {
+  renderPrekeList(feedData);
   setUpdated("leesstof-updated", feedData.updatedAt);
 
   const themeList = document.getElementById("leesstof-theme-list");
@@ -286,17 +347,19 @@ function renderLeesstofFeed(feedData = {}) {
         </div>
         <div class="leesstof-card-grid">
           ${theme.items.map((item) => {
-            const viewerUrl = getDriveViewerUrl(item);
-            const openUrl = item.url || viewerUrl;
+            const viewerUrl = getReadLink(item, "leesstof");
+            const openUrl = item.isHtml ? "" : item.url || viewerUrl;
+            const htmlDownload = item.isHtml ? getDownloadLink(item, "leesstof") : "";
             return `
               <article class="leesstof-card">
                 <div>
                   <span class="file-type">${escapeHtml(item.fileType || "Dokument")}</span>
                   <h3>${escapeHtml(item.title || item.fileName || "Leesstof")}</h3>
-                  <p class="muted">Laas opgedateer: ${escapeHtml(item.date || "Onbekend")}</p>
+                  <p class="muted">${theme.slug === PREKE_SLUG ? escapeHtml(formatDay(item.date)) : `Laas opgedateer: ${escapeHtml(item.date || "Onbekend")}`}</p>
                 </div>
                 <div class="hero-actions compact-actions">
-                  ${viewerUrl ? `<a class="button primary" href="${escapeHtml(viewerUrl)}" target="_blank" rel="noopener">Lees</a>` : ""}
+                  ${viewerUrl ? `<a class="button primary" href="${escapeHtml(viewerUrl)}"${linkTarget(item)}>Lees</a>` : ""}
+                  ${htmlDownload ? `<a class="drive-mini-link" href="${escapeHtml(htmlDownload)}">Laai af</a>` : ""}
                   ${openUrl ? `<a class="drive-mini-link" href="${escapeHtml(openUrl)}" target="_blank" rel="noopener">Maak in Drive oop</a>` : ""}
                 </div>
               </article>
@@ -340,8 +403,8 @@ function saveCachedFeed(cacheKey, data) {
   }
 }
 
-function isFresh(cached) {
-  return cached && Date.now() - cached.savedAt < FEED_REFRESH_MS;
+function isFresh(cached, refreshMs) {
+  return cached && Date.now() - cached.savedAt < refreshMs;
 }
 
 function renderYouTubeFeed(data) {
@@ -354,10 +417,10 @@ function renderNewsletterFeed(data) {
   renderNewsletterPage(data || {});
 }
 
-async function loadFeed(url, cacheKey, render) {
+async function loadFeed(url, cacheKey, render, refreshMs = FEED_REFRESH_MS) {
   const cached = getCachedFeed(cacheKey);
   if (cached?.data) render(cached.data);
-  if (!url || isFresh(cached)) return;
+  if (!url || isFresh(cached, refreshMs)) return;
 
   try {
     const response = await fetch(url, { cache: "no-store" });
@@ -393,7 +456,7 @@ function applySiteData(data) {
 
   loadFeed(config.feeds.youtube, "gkg-youtube-feed", renderYouTubeFeed);
   loadFeed(config.feeds.newsletters, "gkg-newsletter-feed", renderNewsletterFeed);
-  loadFeed(config.feeds.leesstof, "gkg-leesstof-feed", renderLeesstofFeed);
+  loadFeed(config.feeds.leesstof, "gkg-leesstof-feed", renderLeesstofFeed, LEESSTOF_REFRESH_MS);
 }
 
 async function setupData() {

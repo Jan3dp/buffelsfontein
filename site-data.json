@@ -5,8 +5,8 @@
     "language": "Afrikaans",
     "identity": "Gereformeerd",
     "tagline": "'n Warm, gereformeerde gemeente waar ons saam onder God se Woord leef en Christus as Koning bely.",
-    "minister": "Ds. Chris Botha",
-    "location": "Gobabis, Namibie",
+    "minister": "Dr. Chris Botha",
+    "location": "Gobabis, Namibië",
     "email": "gerfgbs@iway.na",
     "address": "H.v. Kerk- en Quinto Cuanavalestraat, Gobabis"
   },
@@ -23,7 +23,8 @@
   "feeds": {
     "youtube": "https://script.google.com/macros/s/AKfycbyOIynQ98JQnm2b9MqDJ_8v-CG47EwdUxZKFHlOGMNaCrNyjSQJ_OIaK8qF2esK3yl6gQ/exec?feed=youtube",
     "newsletters": "https://script.google.com/macros/s/AKfycbyOIynQ98JQnm2b9MqDJ_8v-CG47EwdUxZKFHlOGMNaCrNyjSQJ_OIaK8qF2esK3yl6gQ/exec?feed=newsletters",
-    "leesstof": "https://script.google.com/macros/s/AKfycbyOIynQ98JQnm2b9MqDJ_8v-CG47EwdUxZKFHlOGMNaCrNyjSQJ_OIaK8qF2esK3yl6gQ/exec?feed=leesstof"
+    "leesstof": "https://script.google.com/macros/s/AKfycbyOIynQ98JQnm2b9MqDJ_8v-CG47EwdUxZKFHlOGMNaCrNyjSQJ_OIaK8qF2esK3yl6gQ/exec?feed=leesstof",
+    "lees": "https://script.google.com/macros/s/AKfycbyOIynQ98JQnm2b9MqDJ_8v-CG47EwdUxZKFHlOGMNaCrNyjSQJ_OIaK8qF2esK3yl6gQ/exec?feed=lees"
   },
   "newsletters": {
     "folderOpen": "https://drive.google.com/drive/folders/15JL3P9Zzy0uiS6Skk__1yFooEcGAi5gl?usp=drive_link"

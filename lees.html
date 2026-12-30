@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="af">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Lees 'n preek van Gereformeerde Kerk Gobabis." />
+    <meta name="color-scheme" content="light" />
+    <title>Preek | Gereformeerde Kerk Gobabis</title>
+    <link rel="icon" href="/buffelsfontein/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="extras.css?v=6" />
+  </head>
+  <body class="lees-page">
+    <header class="lees-bar">
+      <a id="lees-back" href="leesstof.html">← Terug</a>
+      <button id="lees-download" type="button" hidden>Laai af</button>
+    </header>
+    <main class="lees-message" id="lees-message" role="status">
+      <p>Die preek laai …</p>
+    </main>
+    <!-- The sandbox has no allow-same-origin on purpose: a script in a sermon must not reach this site. -->
+    <iframe class="lees-frame" id="lees-frame" title="Preek" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-forms" hidden></iframe>
+    <script src="lees.js?v=6"></script>
+  </body>
+</html>

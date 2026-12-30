@@ -270,6 +270,78 @@
   flex: 0 0 auto;
 }
 
+.preke-list {
+  margin-top: 1.4rem;
+}
+
+.preek-card {
+  align-content: space-between;
+}
+
+.preke-more {
+  cursor: pointer;
+  font-size: 1rem;
+  margin-top: 1.2rem;
+}
+
+.preke-more[hidden] {
+  display: none;
+}
+
+.lees-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.lees-bar {
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.25rem 1rem;
+}
+
+.lees-bar a,
+.lees-bar button {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--brand);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 800;
+  min-height: 2.75rem;
+  padding: 0;
+  text-decoration: none;
+}
+
+.lees-frame {
+  background: white;
+  border: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.lees-message {
+  margin: auto;
+  max-width: 34rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.lees-bar button[hidden],
+.lees-frame[hidden],
+.lees-message[hidden] {
+  display: none;
+}
+
 @media (max-width: 1100px) {
   .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
